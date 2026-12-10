@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -27,12 +28,16 @@
             color: #222;
         }
 
-        /* NAVBAR */
+        /* STICKY NAVBAR */
 
         header {
             background-color: white;
-            padding: 20px 8%;
+            padding: 16px 8%;
             box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+
+            position: sticky;
+            top: 0;
+            z-index: 1000;
         }
 
         nav {
@@ -255,6 +260,88 @@
             margin-bottom: 15px;
         }
 
+        /* FEEDBACK SECTION */
+
+        .feedback {
+            padding: 70px 8%;
+            background-color: #f4f8fc;
+        }
+
+        .feedback-container {
+            max-width: 760px;
+            margin: 35px auto 0;
+            padding: 35px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+        }
+
+        .feedback-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .feedback-group {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            margin-bottom: 20px;
+        }
+
+        .feedback-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .feedback-group label {
+            color: #333;
+            font-weight: bold;
+        }
+
+        .feedback-group input,
+        .feedback-group select,
+        .feedback-group textarea {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: Arial, sans-serif;
+        }
+
+        .feedback-group textarea {
+            min-height: 130px;
+            resize: vertical;
+        }
+
+        .feedback-group input:focus,
+        .feedback-group select:focus,
+        .feedback-group textarea:focus {
+            outline: 2px solid rgba(8,121,209,0.18);
+            border-color: #0879d1;
+        }
+
+        .feedback-btn {
+            background-color: #0879d1;
+            color: white;
+            padding: 14px 25px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .feedback-btn:hover {
+            background-color: #045da5;
+        }
+
+        .feedback-message {
+            margin-top: 18px;
+            color: #176b3a;
+            font-weight: bold;
+        }
+
         /* FOOTER */
 
         footer {
@@ -266,6 +353,13 @@
 
         footer p {
             margin-top: 10px;
+        }
+
+        /* SMOOTH SECTION NAVIGATION */
+
+        section[id],
+        form[id] {
+            scroll-margin-top: 105px;
         }
 
         /* RESPONSIVE DESIGN */
@@ -305,6 +399,19 @@
             .feature-container {
                 flex-direction: column;
             }
+
+            .feedback-container {
+                padding: 22px;
+            }
+
+            .feedback-grid {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+
+            .feedback-group.full-width {
+                grid-column: auto;
+            }
         }
 
     </style>
@@ -326,6 +433,7 @@
                 <li><a href="#search">Plan Trip</a></li>
                 <li><a href="#popular">Popular Places</a></li>
                 <li><a href="#about">About Us</a></li>
+                <li><a href="#feedback">Feedback</a></li>
             </ul>
 
             <a href="#search" class="login-btn">Get Started</a>
@@ -355,41 +463,41 @@
 
         <div class="input-group">
 
-            <label>Starting Location</label>
+            <label for="start">Starting Location</label>
 
             <input
                 type="text"
+                id="start"
                 placeholder="Enter your starting city"
                 required
             >
 
         </div>
 
-
         <div class="input-group">
 
-            <label>Destination</label>
+            <label for="destination">Destination</label>
 
             <input
                 type="text"
+                id="destination"
                 placeholder="Where do you want to go?"
                 required
             >
 
         </div>
 
-
         <div class="input-group">
 
-            <label>Travel Date</label>
+            <label for="travelDate">Travel Date</label>
 
             <input
                 type="date"
+                id="travelDate"
                 required
             >
 
         </div>
-
 
         <button type="submit" class="search-btn">
             Search Trip
@@ -410,7 +518,6 @@
 
         </div>
 
-
         <div class="places">
 
             <div class="place-card">
@@ -430,7 +537,6 @@
 
             </div>
 
-
             <div class="place-card">
 
                 <img
@@ -447,7 +553,6 @@
                 </div>
 
             </div>
-
 
             <div class="place-card">
 
@@ -483,7 +588,6 @@
 
         </div>
 
-
         <div class="feature-container">
 
             <div class="feature">
@@ -494,7 +598,6 @@
 
             </div>
 
-
             <div class="feature">
 
                 <h3>Choose Your Date</h3>
@@ -503,7 +606,6 @@
 
             </div>
 
-
             <div class="feature">
 
                 <h3>Discover Places</h3>
@@ -511,6 +613,108 @@
                 <p>Explore new destinations and travel experiences.</p>
 
             </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- FEEDBACK FORM -->
+
+    <section class="feedback" id="feedback">
+
+        <div class="heading">
+
+            <h2>Share Your Feedback</h2>
+
+            <p>Your suggestions help us improve TravelMate.</p>
+
+        </div>
+
+        <div class="feedback-container">
+
+            <form id="feedbackForm">
+
+                <div class="feedback-grid">
+
+                    <div class="feedback-group">
+
+                        <label for="feedbackName">Your Name</label>
+
+                        <input
+                            type="text"
+                            id="feedbackName"
+                            name="name"
+                            placeholder="Enter your name"
+                            autocomplete="name"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="feedback-group">
+
+                        <label for="feedbackEmail">Email Address</label>
+
+                        <input
+                            type="email"
+                            id="feedbackEmail"
+                            name="email"
+                            placeholder="Enter your email"
+                            autocomplete="email"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="feedback-group full-width">
+
+                        <label for="feedbackRating">
+                            How was your experience?
+                        </label>
+
+                        <select id="feedbackRating" name="rating" required>
+
+                            <option value="">Select your rating</option>
+                            <option value="Excellent">Excellent</option>
+                            <option value="Good">Good</option>
+                            <option value="Average">Average</option>
+                            <option value="Needs Improvement">
+                                Needs Improvement
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="feedback-group full-width">
+
+                        <label for="feedbackMessage">Your Feedback</label>
+
+                        <textarea
+                            id="feedbackMessage"
+                            name="message"
+                            placeholder="Tell us what you liked or what we can improve..."
+                            minlength="10"
+                            required
+                        ></textarea>
+
+                    </div>
+
+                </div>
+
+                <button type="submit" class="feedback-btn">
+                    Submit Feedback
+                </button>
+
+                <p
+                    class="feedback-message"
+                    id="feedbackStatus"
+                    role="status"
+                    aria-live="polite"
+                ></p>
+
+            </form>
 
         </div>
 
@@ -528,6 +732,37 @@
         <p>© 2026 TravelMate. All Rights Reserved.</p>
 
     </footer>
+
+
+    <!-- JAVASCRIPT FOR FEEDBACK FORM -->
+
+    <script>
+
+        const feedbackForm =
+            document.getElementById("feedbackForm");
+
+        const feedbackStatus =
+            document.getElementById("feedbackStatus");
+
+        feedbackForm.addEventListener("submit", function(event) {
+
+            event.preventDefault();
+
+            if (!feedbackForm.checkValidity()) {
+
+                feedbackForm.reportValidity();
+                return;
+
+            }
+
+            feedbackStatus.textContent =
+                "Thank you! Your feedback has been received in this demo.";
+
+            feedbackForm.reset();
+
+        });
+
+    </script>
 
 </body>
 
