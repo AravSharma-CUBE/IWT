@@ -1,0 +1,3259 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campus Rec — Live Equipment Availability</title>
+  <style>
+    /* ==========================================================================
+       1. APPLE-INSPIRED DESIGN TOKENS & RESET
+       ========================================================================== */
+    :root {
+      --bg-primary: #FFFFFF;
+      --bg-secondary: #F5F5F7;
+      --bg-tertiary: #E8E8ED;
+      --bg-dark: #000000;
+      --bg-dark-card: #161617;
+      --bg-dark-elevated: #242426;
+
+      --text-primary: #1D1D1F;
+      --text-secondary: #6E6E73;
+      --text-tertiary: #86868B;
+      --text-inverse: #F5F5F7;
+
+      --accent-blue: #0071E3;
+      --accent-blue-hover: #0077ED;
+
+      /* Status Tokens */
+      --status-avail-bg: rgba(52, 199, 89, 0.12);
+      --status-avail-text: #1E7E34;
+      --status-avail-dot: #34C759;
+      --status-avail-border: rgba(52, 199, 89, 0.28);
+
+      --status-busy-bg: rgba(255, 149, 0, 0.12);
+      --status-busy-text: #B25000;
+      --status-busy-dot: #FF9500;
+      --status-busy-border: rgba(255, 149, 0, 0.25);
+
+      --status-full-bg: rgba(255, 59, 48, 0.11);
+      --status-full-text: #C92A2A;
+      --status-full-dot: #FF3B30;
+
+      --status-maint-bg: rgba(142, 142, 147, 0.14);
+      --status-maint-text: #48484A;
+      --status-maint-dot: #8E8E93;
+
+      --status-you-bg: rgba(0, 113, 227, 0.12);
+      --status-you-text: #005BB5;
+      --status-you-border: rgba(0, 113, 227, 0.35);
+
+      /* Geometry & Elevation */
+      --radius-sm: 12px;
+      --radius-md: 20px;
+      --radius-lg: 28px;
+      --radius-pill: 9999px;
+
+      --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
+      --shadow-card-hover: 0 16px 36px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+      --shadow-modal: 0 32px 64px rgba(0, 0, 0, 0.22);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --transition-smooth: all 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-family: var(--font-sans);
+      background-color: var(--bg-secondary);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      line-height: 1.47059;
+      letter-spacing: -0.022em;
+    }
+
+    body {
+      overflow-x: hidden;
+      background-color: var(--bg-secondary);
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    button {
+      font-family: inherit;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ==========================================================================
+       1B. PURE CSS SEPARATE LOGIN PAGE (#login-page) & MAIN PAGE (#main-page)
+       ========================================================================== */
+    .auth-state-checkbox {
+      position: fixed;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Dedicated Login Page View (#login-page) */
+    .login-gate {
+      position: relative;
+      min-height: 100vh;
+      width: 100%;
+      z-index: 999;
+      background: linear-gradient(160deg, #F5F5F7 0%, #EAEAEE 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+      overflow-y: auto;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    /* Dedicated Main Gym Dashboard View (#main-page) — hidden until signed in */
+    .app-shell {
+      display: none;
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg-secondary);
+    }
+
+    /* Hide Login Page & show Main Page as a separate page view when signed in */
+    #auth-logged-in:checked ~ #login-page {
+      display: none;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #auth-logged-in:checked ~ #main-page {
+      display: block;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      border-radius: var(--radius-lg);
+      padding: 40px 36px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      text-align: center;
+    }
+
+    .login-logo {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 18px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #1D1D1F, #3A3A3C);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+    }
+
+    .login-eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent-blue);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .login-title {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .login-subtitle {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      margin-bottom: 26px;
+      line-height: 1.45;
+    }
+
+    .login-form-group {
+      text-align: left;
+      margin-bottom: 14px;
+    }
+
+    .login-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .login-input {
+      width: 100%;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--text-primary);
+      background: var(--bg-secondary);
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .login-input:focus {
+      background: #FFFFFF;
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.14);
+    }
+
+    /* Chitkara University (@chitkara.edu.in) Domain Badge & Validation States */
+    .domain-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .chitkara-domain-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #C92A2A;
+      background: rgba(255, 59, 48, 0.1);
+      border: 1px solid rgba(255, 59, 48, 0.25);
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      letter-spacing: 0.01em;
+    }
+
+    .chitkara-sample-chip {
+      display: inline-block;
+      margin-top: 7px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .chitkara-sample-chip code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: var(--text-primary);
+      background: rgba(0, 0, 0, 0.05);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .domain-error-msg {
+      display: none;
+      margin-top: 7px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      background: rgba(255, 59, 48, 0.1);
+      border: 1px solid rgba(255, 59, 48, 0.28);
+      color: #C92A2A;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    /* Show warning whenever the input has text that does NOT match @chitkara.edu.in */
+    #student-email:invalid:not(:placeholder-shown) {
+      border-color: #FF3B30;
+      background: rgba(255, 59, 48, 0.04);
+      box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.14);
+    }
+
+    #student-email:invalid:not(:placeholder-shown) ~ .domain-error-msg {
+      display: block;
+    }
+
+    .login-options {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin: 14px 0 22px;
+    }
+
+    .remember-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .remember-check input {
+      accent-color: var(--accent-blue);
+      width: 15px;
+      height: 15px;
+    }
+
+    .login-submit-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px 20px;
+      background: var(--accent-blue);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      user-select: none;
+      transition: var(--transition-smooth);
+      box-shadow: 0 6px 18px rgba(0, 113, 227, 0.28);
+    }
+
+    .login-submit-btn:hover {
+      background: var(--accent-blue-hover);
+      transform: translateY(-1px);
+    }
+
+    .login-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 18px 0;
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    .login-divider::before,
+    .login-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: rgba(0, 0, 0, 0.08);
+    }
+
+    .demo-pass-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 12px 18px;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      cursor: pointer;
+      user-select: none;
+      transition: var(--transition-smooth);
+    }
+
+    .demo-pass-btn:hover {
+      background: #E8E8ED;
+    }
+
+    .login-footer-note {
+      margin-top: 20px;
+      font-size: 11.5px;
+      color: var(--text-tertiary);
+      line-height: 1.45;
+    }
+
+    /* ==========================================================================
+       2. STICKY FROSTED GLASS NAVIGATION (Apple Global Nav Style)
+       ========================================================================== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      width: 100%;
+      height: 52px;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 100%;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    /* Crisp badge container for the official Chitkara University logo */
+    .chitkara-logo-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #FFFFFF;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 10px;
+      padding: 4px 10px;
+      height: 34px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+    }
+
+    .chitkara-logo-badge img {
+      display: block;
+      height: 24px;
+      width: auto;
+      max-width: 140px;
+      object-fit: contain;
+    }
+
+    .chitkara-logo-badge--dark {
+      height: 44px;
+      padding: 6px 14px;
+      border-radius: 14px;
+      background: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .chitkara-logo-badge--dark img {
+      height: 30px;
+      max-width: 170px;
+    }
+
+    .brand-label-sub {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding-left: 8px;
+      border-left: 1px solid rgba(0, 0, 0, 0.12);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-secondary);
+    }
+
+    .nav-links a {
+      transition: color 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-primary);
+    }
+
+    .campus-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      background: rgba(0, 0, 0, 0.045);
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+    }
+
+    .nav-right-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--status-avail-dot);
+      position: relative;
+    }
+
+    .pulse-dot::after {
+      content: "";
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      border: 1.5px solid var(--status-avail-dot);
+      animation: pulseRing 2.2s infinite ease-out;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.8); opacity: 0.9; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    /* ==========================================================================
+       3. HERO SECTION & LIVE CAPACITY TELEMETRY
+       ========================================================================== */
+    .hero {
+      background-color: var(--bg-primary);
+      padding: 76px 0 68px;
+      text-align: center;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent-blue);
+      margin-bottom: 12px;
+    }
+
+    .hero-title {
+      font-size: clamp(40px, 6.5vw, 68px);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.035em;
+      color: var(--text-primary);
+      max-width: 820px;
+      margin: 0 auto 18px;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(18px, 2.2vw, 22px);
+      font-weight: 400;
+      line-height: 1.38;
+      letter-spacing: -0.015em;
+      color: var(--text-secondary);
+      max-width: 620px;
+      margin: 0 auto 32px;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 52px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 24px;
+      background-color: var(--accent-blue);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 500;
+      border-radius: var(--radius-pill);
+      transition: var(--transition-smooth);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-blue-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 24px;
+      background-color: transparent;
+      color: var(--accent-blue);
+      font-size: 15px;
+      font-weight: 500;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(0, 113, 227, 0.35);
+      transition: var(--transition-smooth);
+    }
+
+    .btn-secondary:hover {
+      background-color: rgba(0, 113, 227, 0.06);
+      border-color: var(--accent-blue);
+    }
+
+    /* Live Campus Summary Strip */
+    .telemetry-strip {
+      max-width: 920px;
+      margin: 0 auto;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-lg);
+      padding: 24px 32px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      text-align: left;
+      border: 1px solid rgba(0, 0, 0, 0.04);
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .telemetry-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-tertiary);
+      margin-bottom: 6px;
+    }
+
+    .telemetry-value {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .telemetry-value span {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .telemetry-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-bar-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(0, 0, 0, 0.08);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      width: 68%;
+      background: linear-gradient(90deg, #34C759, #30D158);
+      border-radius: var(--radius-pill);
+    }
+
+    /* ==========================================================================
+       4. PURE CSS INTERACTIVE FILTER SYSTEM (Radio + Sibling Selectors)
+       ========================================================================== */
+    .equipment-section {
+      padding: 72px 0 88px;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    .section-title {
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .section-desc {
+      font-size: 16px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    /* Hide native radios accessibly */
+    .filter-radio {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .filter-controls-wrapper {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+
+    /* Apple Segmented Control Pill Bar */
+    .segmented-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: #E5E5EA;
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      gap: 4px;
+    }
+
+    .segmented-label {
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.25s ease;
+      user-select: none;
+    }
+
+    .segmented-label:hover {
+      color: var(--text-primary);
+    }
+
+    /* Active Tab Styling via :checked */
+    #filter-all:checked ~ .filter-controls-wrapper .label-all,
+    #filter-available:checked ~ .filter-controls-wrapper .label-available,
+    #filter-cardio:checked ~ .filter-controls-wrapper .label-cardio,
+    #filter-chest:checked ~ .filter-controls-wrapper .label-chest,
+    #filter-back:checked ~ .filter-controls-wrapper .label-back,
+    #filter-shoulders:checked ~ .filter-controls-wrapper .label-shoulders,
+    #filter-legs:checked ~ .filter-controls-wrapper .label-legs {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .legend-pills {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot-avail {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--status-avail-dot);
+    }
+
+    .dot-busy {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--status-busy-dot);
+    }
+
+    .dot-maint {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--status-maint-dot);
+    }
+
+    .dot-you {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+    }
+
+    /* Self-Check-In Helper Banner */
+    .checkin-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--bg-primary);
+      border: 1px solid rgba(0, 113, 227, 0.18);
+      border-radius: var(--radius-md);
+      padding: 16px 22px;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .checkin-banner-text {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13.5px;
+      color: var(--text-primary);
+    }
+
+    .checkin-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(0, 113, 227, 0.1);
+      color: var(--accent-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .checkin-badge-hint {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-blue);
+      background: rgba(0, 113, 227, 0.08);
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+    }
+
+    /* Filtering Logic using CSS Sibling Combinators */
+    #filter-cardio:checked ~ .category-stack .category-block:not([data-category="cardio"]) {
+      display: none;
+    }
+
+    #filter-chest:checked ~ .category-stack .category-block:not([data-category="chest"]) {
+      display: none;
+    }
+
+    #filter-back:checked ~ .category-stack .category-block:not([data-category="back"]) {
+      display: none;
+    }
+
+    #filter-shoulders:checked ~ .category-stack .category-block:not([data-category="shoulders"]) {
+      display: none;
+    }
+
+    #filter-legs:checked ~ .category-stack .category-block:not([data-category="legs"]) {
+      display: none;
+    }
+
+    #filter-available:checked ~ .category-stack .equip-card[data-has-open="false"] {
+      display: none;
+    }
+
+    /* ==========================================================================
+       5. CATEGORY STACKS & MULTI-UNIT EQUIPMENT CARDS
+       ========================================================================== */
+    .category-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 56px;
+    }
+
+    .category-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .category-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .category-number {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-blue);
+      background: rgba(0, 113, 227, 0.1);
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      letter-spacing: 0.04em;
+    }
+
+    .category-title {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+    }
+
+    .category-summary {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .equip-card {
+      background: var(--bg-primary);
+      border-radius: var(--radius-md);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(0, 0, 0, 0.04);
+      transition: var(--transition-smooth);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .equip-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .equip-card[data-has-open="true"] {
+      border-top: 3px solid var(--status-avail-dot);
+    }
+
+    .equip-card[data-has-open="false"] {
+      background: #FAFAFC;
+      border-top: 3px solid var(--status-busy-dot);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .machine-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--bg-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    /* Aggregate Availability Pill */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .status-badge.available {
+      background-color: var(--status-avail-bg);
+      color: var(--status-avail-text);
+      border: 1px solid var(--status-avail-border);
+    }
+
+    .status-badge.available::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--status-avail-dot);
+    }
+
+    .status-badge.in-use {
+      background-color: var(--status-busy-bg);
+      color: var(--status-busy-text);
+      border: 1px solid var(--status-busy-border);
+    }
+
+    .status-badge.in-use::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--status-busy-dot);
+    }
+
+    .zone-tag {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-tertiary);
+      margin-bottom: 3px;
+    }
+
+    .machine-name {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin-bottom: 14px;
+    }
+
+    /* Individual Unit Rows (2-3 pieces per equipment) */
+    .unit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 16px;
+    }
+
+    /* Hidden checkbox for pure-CSS interactive station check-in */
+    .unit-use-check {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .unit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: var(--bg-secondary);
+      border: 1px solid transparent;
+      font-size: 12.5px;
+      transition: all 0.25s ease;
+    }
+
+    .unit-id {
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .unit-id span {
+      font-weight: 400;
+      color: var(--text-secondary);
+      margin-left: 4px;
+    }
+
+    /* Interactive Label Pill for "Available -> Use Station" & "In Use by You -> Release" */
+    .unit-toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--status-avail-bg);
+      color: var(--status-avail-text);
+      border: 1px solid var(--status-avail-border);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s ease;
+    }
+
+    .unit-toggle-pill:hover {
+      background: rgba(52, 199, 89, 0.22);
+      transform: scale(1.02);
+    }
+
+    .unit-toggle-pill::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--status-avail-dot);
+    }
+
+    .unit-toggle-pill .state-active {
+      display: none;
+    }
+
+    /* Checked State: Student has selected "I'm Using This" on this unit */
+    .unit-use-check:checked + .unit-row {
+      background: rgba(0, 113, 227, 0.08);
+      border-color: rgba(0, 113, 227, 0.35);
+      box-shadow: 0 2px 10px rgba(0, 113, 227, 0.1);
+    }
+
+    .unit-use-check:checked + .unit-row .unit-toggle-pill {
+      background: var(--accent-blue);
+      color: #FFFFFF;
+      border-color: var(--accent-blue);
+    }
+
+    .unit-use-check:checked + .unit-row .unit-toggle-pill::before {
+      background: #FFFFFF;
+      box-shadow: 0 0 6px #FFFFFF;
+    }
+
+    .unit-use-check:checked + .unit-row .unit-toggle-pill .state-open {
+      display: none;
+    }
+
+    .unit-use-check:checked + .unit-row .unit-toggle-pill .state-active {
+      display: inline;
+    }
+
+    .unit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+    }
+
+    .unit-pill.free {
+      background: var(--status-avail-bg);
+      color: var(--status-avail-text);
+    }
+
+    .unit-pill.free::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--status-avail-dot);
+    }
+
+    .unit-pill.busy {
+      background: var(--status-busy-bg);
+      color: var(--status-busy-text);
+    }
+
+    .unit-pill.busy::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--status-busy-dot);
+    }
+
+    .unit-pill.maint {
+      background: var(--status-maint-bg);
+      color: var(--status-maint-text);
+    }
+
+    .unit-pill.maint::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--status-maint-dot);
+    }
+
+    /* Card Footer */
+    .card-footer {
+      padding-top: 12px;
+      border-top: 1px solid rgba(0, 0, 0, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+    }
+
+    .station-id {
+      font-weight: 500;
+      color: var(--text-tertiary);
+    }
+
+    .spec-link {
+      color: var(--accent-blue);
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .spec-link:hover {
+      text-decoration: underline;
+    }
+
+    /* ==========================================================================
+       6. EXERCISE & TRAINING GUIDE SECTION (Apple Editorial Cards)
+       ========================================================================== */
+    .exercises-section {
+      background-color: var(--bg-primary);
+      padding: 88px 0 96px;
+      border-top: 1px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .exercise-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+      margin-top: 36px;
+    }
+
+    .exercise-card {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(0, 0, 0, 0.04);
+      transition: var(--transition-smooth);
+    }
+
+    .exercise-card:hover {
+      transform: translateY(-4px);
+      background: #FFFFFF;
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .ex-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-blue);
+      margin-bottom: 10px;
+    }
+
+    .ex-title {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+    }
+
+    .ex-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+
+    .ex-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 20px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(0, 0, 0, 0.07);
+    }
+
+    .ex-list li {
+      font-size: 13px;
+      color: var(--text-primary);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ex-list li span:last-child {
+      color: var(--text-secondary);
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .ex-equip-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ex-tag {
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(0, 0, 0, 0.055);
+      color: var(--text-primary);
+    }
+
+    /* ==========================================================================
+       7. PURE CSS :TARGET SPECIFICATION & FLOOR LOCATION MODALS
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    .modal-overlay:target {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-card {
+      background: var(--bg-primary);
+      width: 100%;
+      max-width: 480px;
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      box-shadow: var(--shadow-modal);
+      position: relative;
+      transform: translateY(16px) scale(0.98);
+      transition: transform 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    .modal-overlay:target .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 600;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .modal-close:hover {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+
+    .modal-specs-list {
+      margin: 20px 0 24px;
+      border-top: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      font-size: 14px;
+    }
+
+    .spec-row span:first-child {
+      color: var(--text-secondary);
+    }
+
+    .spec-row span:last-child {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* ==========================================================================
+       7. DARK "PRO" SECTION: FLOOR ZONES & PEAK HOURS ANALYTICS
+       ========================================================================== */
+    .dark-pro-section {
+      background-color: var(--bg-dark);
+      color: var(--text-inverse);
+      padding: 96px 0;
+    }
+
+    .dark-header {
+      max-width: 680px;
+      margin-bottom: 52px;
+    }
+
+    .dark-eyebrow {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #2997FF;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .dark-title {
+      font-size: clamp(32px, 4.5vw, 48px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      margin-bottom: 16px;
+    }
+
+    .dark-subtitle {
+      font-size: 18px;
+      color: var(--text-tertiary);
+      line-height: 1.45;
+    }
+
+    .pro-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
+    }
+
+    .pro-card {
+      background: var(--bg-dark-card);
+      border-radius: var(--radius-lg);
+      padding: 34px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .pro-card-title {
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .pro-card-sub {
+      font-size: 14px;
+      color: var(--text-tertiary);
+      margin-bottom: 28px;
+    }
+
+    /* Pure CSS Floor Zone Utilization Bars */
+    .zone-progress-list {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .zone-bar-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .zone-bar-name {
+      font-weight: 500;
+      color: #F5F5F7;
+    }
+
+    .zone-bar-count {
+      color: var(--text-tertiary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dark-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-dark-elevated);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .dark-fill-green {
+      height: 100%;
+      background: linear-gradient(90deg, #30D158, #63E6BE);
+      border-radius: var(--radius-pill);
+    }
+
+    .dark-fill-blue {
+      height: 100%;
+      background: linear-gradient(90deg, #0A84FF, #5AC8FA);
+      border-radius: var(--radius-pill);
+    }
+
+    .dark-fill-amber {
+      height: 100%;
+      background: linear-gradient(90deg, #FF9F0A, #FFD60A);
+      border-radius: var(--radius-pill);
+    }
+
+    /* Pure CSS Crowd Traffic Histogram */
+    .histogram {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      height: 170px;
+      padding-top: 24px;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 14px;
+    }
+
+    .bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .bar-stick {
+      width: 100%;
+      max-width: 28px;
+      border-radius: 8px 8px 3px 3px;
+      background: var(--bg-dark-elevated);
+      transition: background 0.3s ease;
+    }
+
+    .bar-stick.active-hour {
+      background: #2997FF;
+      box-shadow: 0 0 20px rgba(41, 151, 255, 0.45);
+    }
+
+    .bar-stick.peak-hour {
+      background: #FF9F0A;
+    }
+
+    .bar-time {
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+
+    .hours-list {
+      margin-top: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13.5px;
+    }
+
+    .hours-row {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-tertiary);
+    }
+
+    .hours-row strong {
+      color: #F5F5F7;
+      font-weight: 500;
+    }
+
+    /* ==========================================================================
+       8. APPLE-STYLE MINIMALIST FOOTER
+       ========================================================================== */
+    .footer {
+      background-color: var(--bg-secondary);
+      color: var(--text-tertiary);
+      font-size: 12px;
+      padding: 40px 0 52px;
+      border-top: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .footer-note {
+      padding-bottom: 18px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      line-height: 1.5;
+    }
+
+    .footer-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .footer-links a:hover {
+      color: var(--text-primary);
+      text-decoration: underline;
+    }
+
+    /* ==========================================================================
+       10. RESPONSIVE ADAPTATIONS
+       ========================================================================== */
+    @media (max-width: 960px) {
+      .bento-grid,
+      .exercise-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .telemetry-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .pro-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .nav-links {
+        display: none;
+      }
+      .hero {
+        padding: 52px 0 48px;
+      }
+      .bento-grid,
+      .exercise-grid {
+        grid-template-columns: 1fr;
+      }
+      .telemetry-strip {
+        grid-template-columns: 1fr;
+        padding: 20px;
+      }
+      .segmented-bar {
+        border-radius: 16px;
+        width: 100%;
+      }
+      .segmented-label {
+        flex: 1 1 auto;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- ========================================================================
+       STICKY FROSTED GLASS NAVIGATION (Opens Straight to Main Gym Page)
+       ======================================================================== -->
+  <header id="overview" class="navbar">
+    <div class="container nav-inner">
+      <a href="#overview" class="brand" aria-label="Chitkara University Campus Rec Home">
+        <span class="chitkara-logo-badge">
+          <img
+            src="https://www.chitkara.edu.in/chitkara-university-logo.png"
+            alt="Chitkara University Official Logo"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';"
+          >
+          <span style="display:none; font-size:12px; font-weight:700; color:#C92A2A;">CHITKARA UNIVERSITY</span>
+        </span>
+        <span class="brand-label-sub">Campus Rec</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#equipment-floor">Equipment</a>
+        <a href="#exercise-guide">Exercise Types</a>
+        <a href="#floor-analytics">Floor Status</a>
+        <a href="#facility-info">Hours</a>
+      </nav>
+
+      <div class="nav-right-group">
+        <div class="campus-status" title="Sensors synced 14 seconds ago">
+          <span class="pulse-dot"></span>
+          <span>Live Floor • 68 Open</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ======================================================================
+         HERO SECTION & LIVE CAMPUS CAPACITY TELEMETRY
+         ====================================================================== -->
+    <section class="hero">
+      <div class="container">
+        <span class="eyebrow">Chitkara University Student Recreation Center</span>
+        <h1 class="hero-title">Know what’s open before you walk in.</h1>
+        <p class="hero-subtitle">
+          Real-time equipment availability across 44 machines and stations—from treadmills and cable towers to squat racks and benches.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#equipment-floor" class="btn-primary">Check Live Equipment</a>
+          <a href="#exercise-guide" class="btn-secondary">Explore Exercise Types</a>
+        </div>
+
+        <div class="telemetry-strip" aria-label="Live Gym Summary">
+          <div class="telemetry-item">
+            <div>
+              <div class="telemetry-label">Total Open Units</div>
+              <div class="telemetry-value">68 <span>/ 100</span></div>
+            </div>
+            <div class="mini-bar-track" aria-hidden="true">
+              <div class="mini-bar-fill"></div>
+            </div>
+          </div>
+
+          <div class="telemetry-item">
+            <div>
+              <div class="telemetry-label">Floor Crowd Level</div>
+              <div class="telemetry-value">Moderate</div>
+            </div>
+            <div class="telemetry-sub">Avg. wait time: &lt; 3 mins</div>
+          </div>
+
+          <div class="telemetry-item">
+            <div>
+              <div class="telemetry-label">Cardio Deck (10 Types)</div>
+              <div class="telemetry-value">16 <span>/ 24 Open</span></div>
+            </div>
+            <div class="telemetry-sub">Treadmills, Bikes, Rowers &amp; Ergs</div>
+          </div>
+
+          <div class="telemetry-item">
+            <div>
+              <div class="telemetry-label">Strength Zones (34 Types)</div>
+              <div class="telemetry-value">52 <span>/ 76 Open</span></div>
+            </div>
+            <div class="telemetry-sub">Chest, Back, Shoulders &amp; Legs</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         EQUIPMENT FLOOR: PURE CSS FILTER TABS + ALL 5 CATEGORIES (44 EQUIPMENTS)
+         ====================================================================== -->
+    <section id="equipment-floor" class="equipment-section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Live Equipment Availability.</h2>
+            <p class="section-desc">Each equipment model displays 2 to 3 individual units on the gym floor with live occupancy status.</p>
+          </div>
+        </div>
+
+        <!-- Hidden Radio Inputs for 100% Pure-CSS Category & Availability Filtering -->
+        <input type="radio" name="zone-filter" id="filter-all" class="filter-radio" checked>
+        <input type="radio" name="zone-filter" id="filter-available" class="filter-radio">
+        <input type="radio" name="zone-filter" id="filter-cardio" class="filter-radio">
+        <input type="radio" name="zone-filter" id="filter-chest" class="filter-radio">
+        <input type="radio" name="zone-filter" id="filter-back" class="filter-radio">
+        <input type="radio" name="zone-filter" id="filter-shoulders" class="filter-radio">
+        <input type="radio" name="zone-filter" id="filter-legs" class="filter-radio">
+
+        <div class="filter-controls-wrapper">
+          <div class="segmented-bar" role="tablist" aria-label="Filter equipment by muscle group">
+            <label for="filter-all" class="segmented-label label-all">All Equipment (44)</label>
+            <label for="filter-available" class="segmented-label label-available">Available Now</label>
+            <label for="filter-cardio" class="segmented-label label-cardio">1. Cardio (10)</label>
+            <label for="filter-chest" class="segmented-label label-chest">2. Chest (8)</label>
+            <label for="filter-back" class="segmented-label label-back">3. Back (8)</label>
+            <label for="filter-shoulders" class="segmented-label label-shoulders">4. Shoulders (7)</label>
+            <label for="filter-legs" class="segmented-label label-legs">5. Legs (11)</label>
+          </div>
+
+          <div class="legend-pills" aria-hidden="true">
+            <span class="legend-item"><span class="dot-avail"></span> Available (Tap to Use)</span>
+            <span class="legend-item"><span class="dot-you"></span> Using by You</span>
+            <span class="legend-item"><span class="dot-busy"></span> In Use</span>
+            <span class="legend-item"><span class="dot-maint"></span> Maintenance</span>
+          </div>
+        </div>
+
+        <!-- Interactive Check-In Helper Banner -->
+        <div class="checkin-banner">
+          <div class="checkin-banner-text">
+            <div class="checkin-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+              </svg>
+            </div>
+            <div>
+              <strong>Self-Service Station Check-In:</strong> Tap <strong>"Use Station"</strong> on any open machine unit below to mark it active under your Student ID. Tap again to release when finished.
+            </div>
+          </div>
+          <span class="checkin-badge-hint">Live Floor Sync Active</span>
+        </div>
+
+        <div class="category-stack">
+
+          <!-- ================================================================
+               CATEGORY 1: CARDIO EQUIPMENT (10 Equipment Types, 2-3 Units Each)
+               ================================================================ -->
+          <div class="category-block" data-category="cardio">
+            <div class="category-header">
+              <div class="category-title-group">
+                <span class="category-number">01</span>
+                <h3 class="category-title">Cardio Equipment</h3>
+              </div>
+              <span class="category-summary">Level 2 Cardio Deck • 16 of 24 Units Available</span>
+            </div>
+
+            <div class="bento-grid">
+              <!-- 1.1 Treadmill (3 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h15l3-5M15 13l-2-7h-3M6 18v2M17 18v2"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 3 Available</span>
+                  </div>
+                  <div class="zone-tag">Cardio Deck • Window Row</div>
+                  <h4 class="machine-name">Treadmill</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-tr-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">TR-01 <span>Unit 1</span></span><label for="use-tr-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">TR-02 <span>Unit 2</span></span><span class="unit-pill busy">In Use • 11m</span></div>
+                    <input type="checkbox" id="use-tr-03" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">TR-03 <span>Unit 3</span></span><label for="use-tr-03" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone C-A</span>
+                  <a href="#modal-cardio-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 1.2 Elliptical Trainer (3 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="16" rx="7" ry="3"/><path d="M12 4v12M8 7l4-3 4 3"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 3 Available</span>
+                  </div>
+                  <div class="zone-tag">Cardio Deck • Center</div>
+                  <h4 class="machine-name">Elliptical Trainer</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-el-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">EL-01 <span>Unit 1</span></span><label for="use-el-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-el-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">EL-02 <span>Unit 2</span></span><label for="use-el-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">EL-03 <span>Unit 3</span></span><span class="unit-pill busy">In Use • 8m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone C-B</span>
+                  <a href="#modal-cardio-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 1.3 Stationary Exercise Bike (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="16" r="3"/><circle cx="17" cy="16" r="3"/><path d="M7 16l4-7h4l2 7"/></svg>
+                    </div>
+                    <span class="status-badge available">1 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Cardio Deck • West</div>
+                  <h4 class="machine-name">Stationary Exercise Bike</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-sb-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">SB-01 <span>Unit 1</span></span><label for="use-sb-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">SB-02 <span>Unit 2</span></span><span class="unit-pill busy">In Use • 14m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone C-C</span>
+                  <a href="#modal-cardio-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 1.4 Spin Bike (3 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l5-7h4l3 7M10 9l-2-3h3"/></svg>
+                    </div>
+                    <span class="status-badge available">3 of 3 Available</span>
+                  </div>
+                  <div class="zone-tag">Cycle Alcove • Level 2</div>
+                  <h4 class="machine-name">Spin Bike</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-sp-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">SP-01 <span>Unit 1</span></span><label for="use-sp-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-sp-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">SP-02 <span>Unit 2</span></span><label for="use-sp-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-sp-03" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">SP-03 <span>Unit 3</span></span><label for="use-sp-03" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone C-D</span>
+                  <a href="#modal-cardio-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 1.5 Air Bike (2 units) -->
+              <article class="equip-card" data-has-open="false">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="13" r="4"/><path d="M11 13h6l2 5M7 5v4"/></svg>
+                    </div>
+                    <span class="status-badge in-use">0 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">HIIT Turf • Level 2</div>
+                  <h4 class="machine-name">Air Bike</h4>
+                  <div class="unit-list">
+                    <div class="unit-row"><span class="unit-id">AB-01 <span>Unit 1</span></span><span class="unit-pill busy">In Use • 4m</span></div>
+                    <div class="unit-row"><span class="unit-id">AB-02 <span>Unit 2</span></span><span class="unit-pill busy">In Use • 7m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone C-E</span>
+                  <a href="#modal-cardio-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 1.6 Rowing Machine (3 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="14" r="3"/><path d="M9 14h12M14 11l3 3M5 17v2M19 14v5"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 3 Available</span>
+                  </div>
+                  <div class="zone-tag">Rowing Bay • Level 2</div>
+                  <h4 class="machine-name">Rowing Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-rw-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">RW-01 <span>Unit 1</span></span><label for="use-rw-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-rw-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">RW-02 <span>Unit 2</span></span><label for="use-rw-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">RW-03 <span>Unit 3</span></span><span class="unit-pill busy">In Use • 9m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone C-F</span>
+                  <a href="#modal-cardio-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 1.7 Stair Climber (2 units) -->
+              <article class="equip-card" data-has-open="false">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h4v-4h4v-4h4V7h4"/></svg>
+                    </div>
+                    <span class="status-badge in-use">0 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Cardio Deck • East</div>
+                  <h4 class="machine-name">Stair Climber</h4>
+                  <div class="unit-list">
+                    <div class="unit-row"><span class="unit-id">SC-01 <span>Unit 1</span></span><span class="unit-pill busy">In Use • 12m</span></div>
+                    <div class="unit-row"><span class="unit-id">SC-02 <span>Unit 2</span></span><span class="unit-pill busy">In Use • 5m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone C-G</span>
+                  <a href="#modal-cardio-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 1.8 Stepper Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19h12M8 15h4M12 12h4M9 5v10M15 5v7"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Cardio Deck • East</div>
+                  <h4 class="machine-name">Stepper Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-st-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">ST-01 <span>Unit 1</span></span><label for="use-st-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-st-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">ST-02 <span>Unit 2</span></span><label for="use-st-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone C-H</span>
+                  <a href="#modal-cardio-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 1.9 Ski Ergometer (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v16M8 6l4 5 4-5M7 19h10"/></svg>
+                    </div>
+                    <span class="status-badge available">1 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Rowing &amp; Erg Bay</div>
+                  <h4 class="machine-name">Ski Ergometer</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-sk-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">SK-01 <span>Unit 1</span></span><label for="use-sk-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">SK-02 <span>Unit 2</span></span><span class="unit-pill busy">In Use • 6m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone C-I</span>
+                  <a href="#modal-cardio-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 1.10 Recumbent Bike (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10v6h6M11 16l5-3"/><circle cx="17" cy="15" r="3"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Cardio Deck • South</div>
+                  <h4 class="machine-name">Recumbent Bike</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-rb-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">RB-01 <span>Unit 1</span></span><label for="use-rb-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-rb-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">RB-02 <span>Unit 2</span></span><label for="use-rb-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone C-J</span>
+                  <a href="#modal-cardio-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- ================================================================
+               CATEGORY 2: CHEST WORKOUT EQUIPMENT (8 Equipment Types, 2-3 Units)
+               ================================================================ -->
+          <div class="category-block" data-category="chest">
+            <div class="category-header">
+              <div class="category-title-group">
+                <span class="category-number">02</span>
+                <h3 class="category-title">Chest Workout Equipment</h3>
+              </div>
+              <span class="category-summary">Level 1 East Strength Floor • 13 of 18 Units Available</span>
+            </div>
+
+            <div class="bento-grid">
+              <!-- 2.1 Chest Press Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5v14M7 14h8v5M11 9h7"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Chest Zone • Selectorized</div>
+                  <h4 class="machine-name">Chest Press Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-cp-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">CP-01 <span>Unit 1</span></span><label for="use-cp-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-cp-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">CP-02 <span>Unit 2</span></span><label for="use-cp-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone CH-01</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 2.2 Incline Chest Press Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18l5-10M11 13h7M6 18h12"/></svg>
+                    </div>
+                    <span class="status-badge available">1 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Chest Zone • Plate-Loaded</div>
+                  <h4 class="machine-name">Incline Chest Press Machine</h4>
+                  <div class="unit-list">
+                    <div class="unit-row"><span class="unit-id">IC-01 <span>Unit 1</span></span><span class="unit-pill busy">In Use • 7m</span></div>
+                    <input type="checkbox" id="use-ic-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">IC-02 <span>Unit 2</span></span><label for="use-ic-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone CH-02</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 2.3 Decline Chest Press Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8l6 10M10 12h8M5 18h14"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Chest Zone • Plate-Loaded</div>
+                  <h4 class="machine-name">Decline Chest Press Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-dc-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">DC-01 <span>Unit 1</span></span><label for="use-dc-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-dc-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">DC-02 <span>Unit 2</span></span><label for="use-dc-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone CH-03</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 2.4 Pec Deck Machine (2 units) -->
+              <article class="equip-card" data-has-open="false">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M5 9c3 0 5 2 5 5M19 9c-3 0-5 2-5 5"/></svg>
+                    </div>
+                    <span class="status-badge in-use">0 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Chest Zone • Isolation</div>
+                  <h4 class="machine-name">Pec Deck Machine</h4>
+                  <div class="unit-list">
+                    <div class="unit-row"><span class="unit-id">PD-01 <span>Unit 1</span></span><span class="unit-pill busy">In Use • 6m</span></div>
+                    <div class="unit-row"><span class="unit-id">PD-02 <span>Unit 2</span></span><span class="unit-pill busy">In Use • 10m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone CH-04</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 2.5 Cable Crossover Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M20 4v16M4 6h16M4 9l6 6M20 9l-6 6"/></svg>
+                    </div>
+                    <span class="status-badge available">1 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Center Cable Tower</div>
+                  <h4 class="machine-name">Cable Crossover Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-cc-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">CC-01 <span>Unit 1</span></span><label for="use-cc-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">CC-02 <span>Unit 2</span></span><span class="unit-pill busy">In Use • 9m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone CH-05</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 2.6 Smith Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18M18 3v18M3 10h18M6 19h12"/></svg>
+                    </div>
+                    <span class="status-badge available">1 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Chest &amp; Press Line</div>
+                  <h4 class="machine-name">Smith Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-sm-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">SM-01 <span>Unit 1</span></span><label for="use-sm-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">SM-02 <span>Unit 2</span></span><span class="unit-pill busy">In Use • 13m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone CH-06</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 2.7 Bench Press Station (3 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h16M7 14v5M17 14v5M6 9h12M8 7v4M16 7v4"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 3 Available</span>
+                  </div>
+                  <div class="zone-tag">Free Weight Press Bay</div>
+                  <h4 class="machine-name">Bench Press Station</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-bp-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">BP-01 <span>Flat</span></span><label for="use-bp-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">BP-02 <span>Flat</span></span><span class="unit-pill busy">In Use • 8m</span></div>
+                    <input type="checkbox" id="use-bp-03" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">BP-03 <span>Incline</span></span><label for="use-bp-03" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone CH-07</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 2.8 Adjustable Weight Bench (3 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15h8l6-6M7 15v4M15 15v4"/></svg>
+                    </div>
+                    <span class="status-badge available">3 of 3 Available</span>
+                  </div>
+                  <div class="zone-tag">Dumbbell &amp; Press Floor</div>
+                  <h4 class="machine-name">Adjustable Weight Bench</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-ab-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">AB-01 <span>FID Bench</span></span><label for="use-ab-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-ab-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">AB-02 <span>FID Bench</span></span><label for="use-ab-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-ab-03" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">AB-03 <span>FID Bench</span></span><label for="use-ab-03" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone CH-08</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- ================================================================
+               CATEGORY 3: BACK WORKOUT EQUIPMENT (8 Equipment Types, 2-3 Units)
+               ================================================================ -->
+          <div class="category-block" data-category="back">
+            <div class="category-header">
+              <div class="category-title-group">
+                <span class="category-number">03</span>
+                <h3 class="category-title">Back Workout Equipment</h3>
+              </div>
+              <span class="category-summary">Level 1 Center &amp; North Bay • 13 of 18 Units Available</span>
+            </div>
+
+            <div class="bento-grid">
+              <!-- 3.1 Lat Pulldown Machine (3 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 6h10M8 15h8M10 15v5"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 3 Available</span>
+                  </div>
+                  <div class="zone-tag">Back Zone • Vertical Pull</div>
+                  <h4 class="machine-name">Lat Pulldown Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-lp-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">LP-01 <span>Unit 1</span></span><label for="use-lp-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">LP-02 <span>Unit 2</span></span><span class="unit-pill busy">In Use • 5m</span></div>
+                    <input type="checkbox" id="use-lp-03" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">LP-03 <span>Unit 3</span></span><label for="use-lp-03" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone BK-01</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 3.2 Seated Cable Row Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h16M7 11v5M12 12h7M19 6v10"/></svg>
+                    </div>
+                    <span class="status-badge available">1 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Back Zone • Horizontal Pull</div>
+                  <h4 class="machine-name">Seated Cable Row Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-sr-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">SR-01 <span>Unit 1</span></span><label for="use-sr-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">SR-02 <span>Unit 2</span></span><span class="unit-pill busy">In Use • 9m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone BK-02</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 3.3 T-Bar Row Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h16M6 18l11-9M15 7l4 4"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Back Zone • Plate-Loaded</div>
+                  <h4 class="machine-name">T-Bar Row Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-tb-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">TB-01 <span>Chest-Supported</span></span><label for="use-tb-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-tb-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">TB-02 <span>Landmine</span></span><label for="use-tb-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone BK-03</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 3.4 Low Row Machine (2 units) -->
+              <article class="equip-card" data-has-open="false">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7v11M7 15h9M13 11l5 4"/></svg>
+                    </div>
+                    <span class="status-badge in-use">0 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Back Zone • Iso-Lateral</div>
+                  <h4 class="machine-name">Low Row Machine</h4>
+                  <div class="unit-list">
+                    <div class="unit-row"><span class="unit-id">LR-01 <span>Unit 1</span></span><span class="unit-pill busy">In Use • 4m</span></div>
+                    <div class="unit-row"><span class="unit-id">LR-02 <span>Unit 2</span></span><span class="unit-pill busy">In Use • 11m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone BK-04</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 3.5 Assisted Pull-Up Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14M7 4v16M17 4v16M9 14h6"/></svg>
+                    </div>
+                    <span class="status-badge available">1 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Back &amp; Dip Tower</div>
+                  <h4 class="machine-name">Assisted Pull-Up Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-ap-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">AP-01 <span>Unit 1</span></span><label for="use-ap-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">AP-02 <span>Unit 2</span></span><span class="unit-pill busy">In Use • 6m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone BK-05</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 3.6 Back Extension Bench (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18h14M7 18l8-8M13 8l4 4"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Posterior Chain Bay</div>
+                  <h4 class="machine-name">Back Extension Bench</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-be-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">BE-01 <span>45° Roman</span></span><label for="use-be-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-be-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">BE-02 <span>45° Roman</span></span><label for="use-be-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone BK-06</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 3.7 Pull-Up Bar (3 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M6 6v14M18 6v14"/></svg>
+                    </div>
+                    <span class="status-badge available">3 of 3 Available</span>
+                  </div>
+                  <div class="zone-tag">Calisthenics Rig</div>
+                  <h4 class="machine-name">Pull-Up Bar</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-pu-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">PU-01 <span>Multi-Grip</span></span><label for="use-pu-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-pu-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">PU-02 <span>Straight Bar</span></span><label for="use-pu-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-pu-03" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">PU-03 <span>Neutral Grip</span></span><label for="use-pu-03" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone BK-07</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 3.8 Hyperextension Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h14M6 11v7M16 11v7M15 8h4"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Posterior Chain Bay</div>
+                  <h4 class="machine-name">Hyperextension Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-hy-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">HY-01 <span>Horizontal GHD</span></span><label for="use-hy-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-hy-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">HY-02 <span>Horizontal GHD</span></span><label for="use-hy-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone BK-08</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- ================================================================
+               CATEGORY 4: SHOULDER WORKOUT EQUIPMENT (7 Equipment Types, 2-3 Units)
+               ================================================================ -->
+          <div class="category-block" data-category="shoulders">
+            <div class="category-header">
+              <div class="category-title-group">
+                <span class="category-number">04</span>
+                <h3 class="category-title">Shoulder Workout Equipment</h3>
+              </div>
+              <span class="category-summary">Level 1 West &amp; Free Weight Wall • 12 of 16 Units Available</span>
+            </div>
+
+            <div class="bento-grid">
+              <!-- 4.1 Shoulder Press Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19v-7M16 19v-7M6 7h12M9 7V4M15 7V4"/></svg>
+                    </div>
+                    <span class="status-badge available">1 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Shoulder Zone • Overhead</div>
+                  <h4 class="machine-name">Shoulder Press Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-sh-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">SH-01 <span>Unit 1</span></span><label for="use-sh-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">SH-02 <span>Unit 2</span></span><span class="unit-pill busy">In Use • 8m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone SH-01</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 4.2 Lateral Raise Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M4 10l8 2 8-2"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Shoulder Zone • Medial Delt</div>
+                  <h4 class="machine-name">Lateral Raise Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-la-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">LA-01 <span>Unit 1</span></span><label for="use-la-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-la-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">LA-02 <span>Unit 2</span></span><label for="use-la-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone SH-02</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 4.3 Rear Delt Fly Machine (2 units) -->
+              <article class="equip-card" data-has-open="false">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M9 14c-3 0-5-2-5-5M15 14c3 0 5-2 5-5"/></svg>
+                    </div>
+                    <span class="status-badge in-use">0 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Shoulder Zone • Posterior Delt</div>
+                  <h4 class="machine-name">Rear Delt Fly Machine</h4>
+                  <div class="unit-list">
+                    <div class="unit-row"><span class="unit-id">RD-01 <span>Unit 1</span></span><span class="unit-pill busy">In Use • 5m</span></div>
+                    <div class="unit-row"><span class="unit-id">RD-02 <span>Unit 2</span></span><span class="unit-pill busy">In Use • 9m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone SH-03</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 4.4 Dumbbells (3 racks/sets) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/></svg>
+                    </div>
+                    <span class="status-badge available">3 of 3 Racks Open</span>
+                  </div>
+                  <div class="zone-tag">Free Weight Mirror Wall</div>
+                  <h4 class="machine-name">Dumbbells</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-db-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">DB-01 <span>Light (2.5–15kg)</span></span><label for="use-db-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-db-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">DB-02 <span>Medium (17.5–35kg)</span></span><label for="use-db-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-db-03" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">DB-03 <span>Heavy (37.5–65kg)</span></span><label for="use-db-03" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone SH-04</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 4.5 Shoulder Press Bench (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v10h7M8 16v4M14 16v4"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Free Weight Press Zone</div>
+                  <h4 class="machine-name">Shoulder Press Bench</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-spb-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">SB-01 <span>90° Upright</span></span><label for="use-spb-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-spb-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">SB-02 <span>90° Upright</span></span><label for="use-spb-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone SH-05</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 4.6 Barbell (3 stations/racks) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M5 8v8M19 8v8M7 9v6M17 9v6"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 3 Available</span>
+                  </div>
+                  <div class="zone-tag">Olympic &amp; Fixed Bar Rack</div>
+                  <h4 class="machine-name">Barbell</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-bb-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">BB-01 <span>20kg Olympic Bar</span></span><label for="use-bb-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-bb-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">BB-02 <span>15kg Technique Bar</span></span><label for="use-bb-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">BB-03 <span>EZ-Curl &amp; Fixed Rack</span></span><span class="unit-pill busy">In Use • 6m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone SH-06</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 4.7 Cable Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v18M17 3v18M7 14l5-4 5 4"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Single-Column Cable Bay</div>
+                  <h4 class="machine-name">Cable Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-cm-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">CM-01 <span>Single Stack A</span></span><label for="use-cm-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-cm-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">CM-02 <span>Single Stack B</span></span><label for="use-cm-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone SH-07</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- ================================================================
+               CATEGORY 5: LEG WORKOUT EQUIPMENT (11 Equipment Types, 2-3 Units)
+               ================================================================ -->
+          <div class="category-block" data-category="legs">
+            <div class="category-header">
+              <div class="category-title-group">
+                <span class="category-number">05</span>
+                <h3 class="category-title">Leg Workout Equipment</h3>
+              </div>
+              <span class="category-summary">Level 1 South Lower-Body Arena • 14 of 24 Units Available</span>
+            </div>
+
+            <div class="bento-grid">
+              <!-- 5.1 Leg Press Machine (3 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19l11-11M14 6l4 4M4 15v4h4"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 3 Available</span>
+                  </div>
+                  <div class="zone-tag">Leg Arena • Compound</div>
+                  <h4 class="machine-name">Leg Press Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-lgp-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">LP-01 <span>45° Plate-Loaded</span></span><label for="use-lgp-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">LP-02 <span>45° Plate-Loaded</span></span><span class="unit-pill busy">In Use • 10m</span></div>
+                    <input type="checkbox" id="use-lgp-03" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">LP-03 <span>Horizontal Stack</span></span><label for="use-lgp-03" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone LG-01</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 5.2 Leg Extension Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6v8h7l4 4M7 14v5"/></svg>
+                    </div>
+                    <span class="status-badge available">1 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Leg Arena • Quadriceps</div>
+                  <h4 class="machine-name">Leg Extension Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-le-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">LE-01 <span>Unit 1</span></span><label for="use-le-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">LE-02 <span>Unit 2</span></span><span class="unit-pill busy">In Use • 6m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone LG-02</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 5.3 Leg Curl Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13h11l3 5M7 13v6"/></svg>
+                    </div>
+                    <span class="status-badge available">1 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Leg Arena • Hamstrings</div>
+                  <h4 class="machine-name">Leg Curl Machine</h4>
+                  <div class="unit-list">
+                    <div class="unit-row"><span class="unit-id">LC-01 <span>Seated Curl</span></span><span class="unit-pill busy">In Use • 7m</span></div>
+                    <input type="checkbox" id="use-lc-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">LC-02 <span>Lying Prone Curl</span></span><label for="use-lc-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone LG-03</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 5.4 Hack Squat Machine (2 units) -->
+              <article class="equip-card" data-has-open="false">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19l10-14M13 8l5 3M4 19h16"/></svg>
+                    </div>
+                    <span class="status-badge in-use">0 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Leg Arena • Plate-Loaded</div>
+                  <h4 class="machine-name">Hack Squat Machine</h4>
+                  <div class="unit-list">
+                    <div class="unit-row"><span class="unit-id">HS-01 <span>Unit 1</span></span><span class="unit-pill busy">In Use • 12m</span></div>
+                    <div class="unit-row"><span class="unit-id">HS-02 <span>Unit 2</span></span><span class="unit-pill maint">Maintenance</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone LG-04</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 5.5 Smith Machine (Leg Zone) (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18M18 3v18M3 10h18M6 19h12"/></svg>
+                    </div>
+                    <span class="status-badge available">1 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Leg Arena • Guided Bar</div>
+                  <h4 class="machine-name">Smith Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-sm-03" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">SM-03 <span>South Bay A</span></span><label for="use-sm-03" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">SM-04 <span>South Bay B</span></span><span class="unit-pill busy">In Use • 9m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone LG-05</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 5.6 Hip Abduction Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M8 12H4M16 12h4M6 10l-2 2 2 2M18 10l2 2-2 2"/></svg>
+                    </div>
+                    <span class="status-badge available">1 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Leg Arena • Outer Glute/Hip</div>
+                  <h4 class="machine-name">Hip Abduction Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-hab-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">AB-01 <span>Unit 1</span></span><label for="use-hab-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">AB-02 <span>Unit 2</span></span><span class="unit-pill busy">In Use • 5m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone LG-06</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 5.7 Hip Adduction Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M4 12h4M20 12h-4M6 10l2 2-2 2M18 10l-2 2 2 2"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Leg Arena • Inner Thigh</div>
+                  <h4 class="machine-name">Hip Adduction Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-ad-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">AD-01 <span>Unit 1</span></span><label for="use-ad-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-ad-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">AD-02 <span>Unit 2</span></span><label for="use-ad-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone LG-07</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 5.8 Calf Raise Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7v9h7M9 19h8M12 11h5"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Leg Arena • Seated Calf</div>
+                  <h4 class="machine-name">Calf Raise Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-cr-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">CR-01 <span>Seated Plate</span></span><label for="use-cr-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-cr-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">CR-02 <span>Seated Stack</span></span><label for="use-cr-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone LG-08</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 5.9 Squat Rack (3 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v18M19 3v18M3 8h18M5 14h14"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 3 Available</span>
+                  </div>
+                  <div class="zone-tag">Olympic Lifting Platforms</div>
+                  <h4 class="machine-name">Squat Rack</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-sq-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">SQ-01 <span>Power Rack 1</span></span><label for="use-sq-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <div class="unit-row"><span class="unit-id">SQ-02 <span>Power Rack 2</span></span><span class="unit-pill busy">In Use • 14m</span></div>
+                    <input type="checkbox" id="use-sq-03" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">SQ-03 <span>Half Rack 3</span></span><label for="use-sq-03" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone LG-09</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 5.10 Glute Kickback Machine (2 units) -->
+              <article class="equip-card" data-has-open="false">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6v13M7 12h7l5 5"/></svg>
+                    </div>
+                    <span class="status-badge in-use">0 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Glute &amp; Posterior Zone</div>
+                  <h4 class="machine-name">Glute Kickback Machine</h4>
+                  <div class="unit-list">
+                    <div class="unit-row"><span class="unit-id">GK-01 <span>Unit 1</span></span><span class="unit-pill busy">In Use • 6m</span></div>
+                    <div class="unit-row"><span class="unit-id">GK-02 <span>Unit 2</span></span><span class="unit-pill busy">In Use • 11m</span></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone LG-10</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+
+              <!-- 5.11 Standing Calf Raise Machine (2 units) -->
+              <article class="equip-card" data-has-open="true">
+                <div>
+                  <div class="card-top">
+                    <div class="machine-icon-box" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h6M12 5v11M8 19h8"/></svg>
+                    </div>
+                    <span class="status-badge available">2 of 2 Available</span>
+                  </div>
+                  <div class="zone-tag">Leg Arena • Gastrocnemius</div>
+                  <h4 class="machine-name">Standing Calf Raise Machine</h4>
+                  <div class="unit-list">
+                    <input type="checkbox" id="use-scr-01" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">SCR-01 <span>Unit 1</span></span><label for="use-scr-01" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                    <input type="checkbox" id="use-scr-02" class="unit-use-check">
+                    <div class="unit-row"><span class="unit-id">SCR-02 <span>Unit 2</span></span><label for="use-scr-02" class="unit-toggle-pill"><span class="state-open">Available • Use</span><span class="state-active">Using • Release</span></label></div>
+                  </div>
+                </div>
+                <div class="card-footer">
+                  <span class="station-id">Zone LG-11</span>
+                  <a href="#modal-strength-spec" class="spec-link">Station Info &rsaquo;</a>
+                </div>
+              </article>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         NEW SECTION: DIFFERENT TYPES OF EXERCISES (Apple Editorial Bento Grid)
+         ====================================================================== -->
+    <section id="exercise-guide" class="exercises-section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Campus Training Directory</span>
+            <h2 class="section-title">Different Types of Exercises.</h2>
+            <p class="section-desc">Structured workout modalities matched directly to available stations across our college recreation center.</p>
+          </div>
+        </div>
+
+        <div class="exercise-grid">
+          <!-- Exercise Type 1: Aerobic & HIIT Cardio -->
+          <article class="exercise-card">
+            <div>
+              <span class="ex-badge">01 • Cardiovascular &amp; Endurance</span>
+              <h3 class="ex-title">HIIT &amp; Steady-State Cardio</h3>
+              <p class="ex-desc">
+                Build aerobic capacity, VO2 max, and metabolic conditioning through Zone 2 endurance sessions or high-intensity sprint intervals.
+              </p>
+              <ul class="ex-list">
+                <li><span>Incline Walking / Sprints</span><span>20–30 Mins</span></li>
+                <li><span>2,000m Ergometer Time Trial</span><span>4 × 500m</span></li>
+                <li><span>Air Bike Tabata Intervals</span><span>8 Rounds (20s/10s)</span></li>
+              </ul>
+            </div>
+            <div class="ex-equip-tags">
+              <span class="ex-tag">Treadmill</span>
+              <span class="ex-tag">Rowing Machine</span>
+              <span class="ex-tag">Air Bike</span>
+              <span class="ex-tag">Ski Ergometer</span>
+            </div>
+          </article>
+
+          <!-- Exercise Type 2: Chest Hypertrophy -->
+          <article class="exercise-card">
+            <div>
+              <span class="ex-badge">02 • Upper Body Push</span>
+              <h3 class="ex-title">Chest Hypertrophy &amp; Pressing</h3>
+              <p class="ex-desc">
+                Target the sternal, clavicular, and costal fibers of the pectoralis major with compound pressing and constant-tension fly movements.
+              </p>
+              <ul class="ex-list">
+                <li><span>Flat &amp; Incline Barbell Press</span><span>4 Sets × 6–10 Reps</span></li>
+                <li><span>Converging Machine Press</span><span>3 Sets × 10–12 Reps</span></li>
+                <li><span>Pec Deck &amp; Cable Crossovers</span><span>3 Sets × 12–15 Reps</span></li>
+              </ul>
+            </div>
+            <div class="ex-equip-tags">
+              <span class="ex-tag">Bench Press Station</span>
+              <span class="ex-tag">Incline Chest Press</span>
+              <span class="ex-tag">Pec Deck</span>
+              <span class="ex-tag">Cable Crossover</span>
+            </div>
+          </article>
+
+          <!-- Exercise Type 3: Back & Posterior Chain -->
+          <article class="exercise-card">
+            <div>
+              <span class="ex-badge">03 • Upper Body Pull</span>
+              <h3 class="ex-title">Back Width, Thickness &amp; Pull</h3>
+              <p class="ex-desc">
+                Strengthen the latissimus dorsi, rhomboids, trapezius, and spinal erectors to improve posture and upper-body pulling power.
+              </p>
+              <ul class="ex-list">
+                <li><span>Wide-Grip Lat Pulldown</span><span>4 Sets × 8–12 Reps</span></li>
+                <li><span>Seated Cable &amp; T-Bar Rows</span><span>4 Sets × 10 Reps</span></li>
+                <li><span>Pull-Ups &amp; Back Extensions</span><span>3 Sets × 10–15 Reps</span></li>
+              </ul>
+            </div>
+            <div class="ex-equip-tags">
+              <span class="ex-tag">Lat Pulldown</span>
+              <span class="ex-tag">Seated Cable Row</span>
+              <span class="ex-tag">T-Bar Row</span>
+              <span class="ex-tag">Pull-Up Bar</span>
+            </div>
+          </article>
+
+          <!-- Exercise Type 4: Shoulder Sculpting -->
+          <article class="exercise-card">
+            <div>
+              <span class="ex-badge">04 • Deltoid &amp; Overhead Stability</span>
+              <h3 class="ex-title">Shoulder Strength &amp; Isolation</h3>
+              <p class="ex-desc">
+                Develop balanced anterior, lateral, and posterior deltoids alongside rotator cuff stability for strong overhead mechanics.
+              </p>
+              <ul class="ex-list">
+                <li><span>Seated Overhead Press</span><span>4 Sets × 6–10 Reps</span></li>
+                <li><span>Machine &amp; Dumbbell Lateral Raise</span><span>4 Sets × 12–15 Reps</span></li>
+                <li><span>Rear Delt Fly &amp; Face Pulls</span><span>3 Sets × 15 Reps</span></li>
+              </ul>
+            </div>
+            <div class="ex-equip-tags">
+              <span class="ex-tag">Shoulder Press</span>
+              <span class="ex-tag">Lateral Raise</span>
+              <span class="ex-tag">Rear Delt Fly</span>
+              <span class="ex-tag">Dumbbells</span>
+            </div>
+          </article>
+
+          <!-- Exercise Type 5: Lower Body Compound & Isolation -->
+          <article class="exercise-card">
+            <div>
+              <span class="ex-badge">05 • Lower Body Power</span>
+              <h3 class="ex-title">Quad, Hamstring &amp; Glute Training</h3>
+              <p class="ex-desc">
+                Build foundational lower-extremity force and hypertrophy combining heavy squat patterns with targeted single-joint leg machines.
+              </p>
+              <ul class="ex-list">
+                <li><span>Barbell Squat &amp; Hack Squat</span><span>4 Sets × 6–8 Reps</span></li>
+                <li><span>45° Leg Press &amp; Kickbacks</span><span>3 Sets × 10–12 Reps</span></li>
+                <li><span>Leg Extension, Curl &amp; Calf Raise</span><span>3 Sets × 12–15 Reps</span></li>
+              </ul>
+            </div>
+            <div class="ex-equip-tags">
+              <span class="ex-tag">Squat Rack</span>
+              <span class="ex-tag">Leg Press</span>
+              <span class="ex-tag">Leg Extension</span>
+              <span class="ex-tag">Leg Curl</span>
+            </div>
+          </article>
+
+          <!-- Exercise Type 6: Functional & Bodyweight Conditioning -->
+          <article class="exercise-card">
+            <div>
+              <span class="ex-badge">06 • Calisthenics &amp; Core</span>
+              <h3 class="ex-title">Functional &amp; Bodyweight Circuits</h3>
+              <p class="ex-desc">
+                Enhance athletic coordination, core bracing, and muscular endurance using bodyweight rigs, adjustable benches, and multi-plane cables.
+              </p>
+              <ul class="ex-list">
+                <li><span>Assisted Pull-Ups &amp; Hanging Raises</span><span>3 Sets × Max Reps</span></li>
+                <li><span>Hyperextension Core Holds</span><span>3 Sets × 45 Secs</span></li>
+                <li><span>Stair Climber &amp; Stepper Finisher</span><span>15 Mins Tempo</span></li>
+              </ul>
+            </div>
+            <div class="ex-equip-tags">
+              <span class="ex-tag">Assisted Pull-Up</span>
+              <span class="ex-tag">Hyperextension</span>
+              <span class="ex-tag">Stair Climber</span>
+              <span class="ex-tag">Barbell</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         DARK "PRO" CONTRAST SECTION: FLOOR ZONES & CAMPUS TRAFFIC
+         ====================================================================== -->
+    <section id="floor-analytics" class="dark-pro-section">
+      <div class="container">
+        <div class="dark-header">
+          <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:14px;">
+            <span class="chitkara-logo-badge chitkara-logo-badge--dark">
+              <img
+                src="https://www.chitkara.edu.in/chitkara-university-logo.png"
+                alt="Chitkara University Official Logo"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';"
+              >
+              <span style="display:none; font-size:13px; font-weight:700; color:#C92A2A;">CHITKARA UNIVERSITY</span>
+            </span>
+            <span class="dark-eyebrow" style="margin-bottom:0;">Chitkara University Campus Telemetry</span>
+          </div>
+          <h2 class="dark-title">Engineered to beat the rush.</h2>
+          <p class="dark-subtitle">
+            Smart floor sensors monitor all 100 equipment stations anonymously in real time—helping student athletes plan workouts around class schedules.
+          </p>
+        </div>
+
+        <div class="pro-grid">
+          <!-- Left Card: Zone Utilization -->
+          <div class="pro-card">
+            <h3 class="pro-card-title">Live Zone Availability</h3>
+            <p class="pro-card-sub">Current open stations across all five training categories.</p>
+
+            <div class="zone-progress-list">
+              <div>
+                <div class="zone-bar-header">
+                  <span class="zone-bar-name">01 • Cardio Deck (10 Types)</span>
+                  <span class="zone-bar-count">16 of 24 Open</span>
+                </div>
+                <div class="dark-track">
+                  <div class="dark-fill-green" style="width: 67%;"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="zone-bar-header">
+                  <span class="zone-bar-name">02 • Chest Workout Zone (8 Types)</span>
+                  <span class="zone-bar-count">13 of 18 Open</span>
+                </div>
+                <div class="dark-track">
+                  <div class="dark-fill-blue" style="width: 72%;"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="zone-bar-header">
+                  <span class="zone-bar-name">03 • Back Workout Zone (8 Types)</span>
+                  <span class="zone-bar-count">13 of 18 Open</span>
+                </div>
+                <div class="dark-track">
+                  <div class="dark-fill-green" style="width: 72%;"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="zone-bar-header">
+                  <span class="zone-bar-name">04 • Shoulder Workout Zone (7 Types)</span>
+                  <span class="zone-bar-count">12 of 16 Open</span>
+                </div>
+                <div class="dark-track">
+                  <div class="dark-fill-blue" style="width: 75%;"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="zone-bar-header">
+                  <span class="zone-bar-name">05 • Leg Workout Arena (11 Types)</span>
+                  <span class="zone-bar-count">14 of 24 Open</span>
+                </div>
+                <div class="dark-track">
+                  <div class="dark-fill-amber" style="width: 58%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Card: Daily Traffic & Operating Hours -->
+          <div id="facility-info" class="pro-card">
+            <h3 class="pro-card-title">Typical Tuesday Traffic</h3>
+            <p class="pro-card-sub">Current time (9:44 AM) highlighted in blue.</p>
+
+            <div class="histogram" aria-label="Hourly gym traffic chart">
+              <div class="bar-col">
+                <div class="bar-stick" style="height: 28%;"></div>
+                <span class="bar-time">6a</span>
+              </div>
+              <div class="bar-col">
+                <div class="bar-stick active-hour" style="height: 34%;" title="Current Hour: Quiet"></div>
+                <span class="bar-time" style="color: #2997FF; font-weight: 700;">9a</span>
+              </div>
+              <div class="bar-col">
+                <div class="bar-stick" style="height: 58%;"></div>
+                <span class="bar-time">12p</span>
+              </div>
+              <div class="bar-col">
+                <div class="bar-stick" style="height: 52%;"></div>
+                <span class="bar-time">3p</span>
+              </div>
+              <div class="bar-col">
+                <div class="bar-stick peak-hour" style="height: 94%;" title="Peak Hours: 5 PM - 7 PM"></div>
+                <span class="bar-time">5p</span>
+              </div>
+              <div class="bar-col">
+                <div class="bar-stick peak-hour" style="height: 86%;"></div>
+                <span class="bar-time">7p</span>
+              </div>
+              <div class="bar-col">
+                <div class="bar-stick" style="height: 40%;"></div>
+                <span class="bar-time">9p</span>
+              </div>
+            </div>
+
+            <div class="hours-list">
+              <div class="hours-row">
+                <span>Mon – Fri</span>
+                <strong>6:00 AM – 11:00 PM</strong>
+              </div>
+              <div class="hours-row">
+                <span>Sat – Sun</span>
+                <strong>8:00 AM – 9:00 PM</strong>
+              </div>
+              <div class="hours-row">
+                <span>Peak Time Limit</span>
+                <strong>30 Mins per Station</strong>
+              </div>
+              <div class="hours-row">
+                <span>Student Entry</span>
+                <strong>Campus ID / Mobile Pass</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       PURE CSS :TARGET STATION & ETIQUETTE MODALS (Zero JavaScript)
+       ======================================================================== -->
+  <div id="modal-cardio-spec" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <a href="#equipment-floor" class="modal-close" aria-label="Close modal">&times;</a>
+      <span class="status-badge available" style="margin-bottom: 12px;">Level 2 Cardio Deck</span>
+      <h3 class="machine-name">Cardio Station Guidelines</h3>
+      <p class="machine-meta">All 24 Cardio units feature Bluetooth heart-rate sync and Apple Watch GymKit pairing.</p>
+      <div class="modal-specs-list">
+        <div class="spec-row"><span>Floor Location</span><span>Level 2 • North &amp; East Windows</span></div>
+        <div class="spec-row"><span>Peak Time Limit</span><span>30 Minutes during 5 PM – 8 PM</span></div>
+        <div class="spec-row"><span>Sanitation</span><span>Wipe stations at every column</span></div>
+        <div class="spec-row"><span>Sensor Refresh</span><span>Real-time pressure &amp; belt telemetry</span></div>
+      </div>
+      <a href="#equipment-floor" class="btn-primary" style="width: 100%;">Back to Equipment</a>
+    </div>
+  </div>
+
+  <div id="modal-strength-spec" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <a href="#equipment-floor" class="modal-close" aria-label="Close modal">&times;</a>
+      <span class="status-badge available" style="margin-bottom: 12px;">Level 1 Strength Floor</span>
+      <h3 class="machine-name">Strength Station Guidelines</h3>
+      <p class="machine-meta">Includes Chest, Back, Shoulder, and Leg zones across 76 individual stations.</p>
+      <div class="modal-specs-list">
+        <div class="spec-row"><span>Floor Location</span><span>Level 1 • Main Strength Arena</span></div>
+        <div class="spec-row"><span>Weight Etiquette</span><span>Re-rack all Olympic &amp; bumper plates</span></div>
+        <div class="spec-row"><span>Sharing Policy</span><span>Allow work-ins between sets</span></div>
+        <div class="spec-row"><span>Sensor Refresh</span><span>Smart pin &amp; pad occupancy sensors</span></div>
+      </div>
+      <a href="#equipment-floor" class="btn-primary" style="width: 100%;">Back to Equipment</a>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       APPLE-STYLE MINIMALIST FOOTER
+       ======================================================================== -->
+  <footer class="footer">
+    <div class="container">
+      <p class="footer-note">
+        1. Equipment availability is monitored via anonymous occupancy sensors across 44 equipment categories (100 individual stations) inside the University Student Recreation Center. Please re-rack weights and sanitize pads after every set.
+      </p>
+      <div class="footer-bottom">
+        <span>Copyright &copy; 2026 Chitkara University Department of Campus Recreation &amp; Wellness. All rights reserved.</span>
+        <div class="footer-links">
+          <a href="#overview">Top</a>
+          <a href="#equipment-floor">Live Equipment</a>
+          <a href="#exercise-guide">Exercise Types</a>
+          <a href="#floor-analytics">Floor Telemetry</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  </div><!-- /#main-page -->
+
+</body>
+</html>

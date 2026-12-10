@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FitTrack | College Gym</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav>
+    <a href="#top"><b>FitTrack</b></a>
+    <a href="#equipment">Equipment</a>
+    <a href="#about">About</a>
+  </nav>
+
+  <header id="top">
+    <h1>Your machine.<br>Free or busy?</h1>
+    <p>See the college gym floor at a glance.</p>
+    <a class="button" href="#equipment">Check equipment</a>
+  </header>
+
+  <main id="equipment">
+    <h2>Gym floor</h2>
+    <div class="filter">
+      <label><input type="radio" name="f" id="all" checked><span>All</span></label>
+      <label><input type="radio" name="f" id="free"><span>Available</span></label>
+      <label><input type="radio" name="f" id="busy"><span>In use</span></label>
+    </div>
+    <p class="hint">Tap a switch when you start or finish using a machine.</p>
+    <section class="grid">
+      <article class="card">
+        <p class="type">Cardio</p>
+        <h3>Treadmill 1</h3>
+        <label class="status">
+          <input type="checkbox" aria-label="Treadmill 1 is in use">
+          <span class="switch"></span>
+        </label>
+      </article>
+      <article class="card">
+        <p class="type">Cardio</p>
+        <h3>Treadmill 2</h3>
+        <label class="status">
+          <input type="checkbox" aria-label="Treadmill 2 is in use" checked>
+          <span class="switch"></span>
+        </label>
+      </article>
+      <article class="card">
+        <p class="type">Cardio</p>
+        <h3>Exercise bike</h3>
+        <label class="status">
+          <input type="checkbox" aria-label="Exercise bike is in use">
+          <span class="switch"></span>
+        </label>
+      </article>
+      <article class="card">
+        <p class="type">Cardio</p>
+        <h3>Rowing machine</h3>
+        <label class="status">
+          <input type="checkbox" aria-label="Rowing machine is in use">
+          <span class="switch"></span>
+        </label>
+      </article>
+      <article class="card">
+        <p class="type">Strength</p>
+        <h3>Bench press</h3>
+        <label class="status">
+          <input type="checkbox" aria-label="Bench press is in use" checked>
+          <span class="switch"></span>
+        </label>
+      </article>
+      <article class="card">
+        <p class="type">Strength</p>
+        <h3>Squat rack</h3>
+        <label class="status">
+          <input type="checkbox" aria-label="Squat rack is in use" checked>
+          <span class="switch"></span>
+        </label>
+      </article>
+      <article class="card">
+        <p class="type">Strength</p>
+        <h3>Leg press</h3>
+        <label class="status">
+          <input type="checkbox" aria-label="Leg press is in use">
+          <span class="switch"></span>
+        </label>
+      </article>
+      <article class="card">
+        <p class="type">Strength</p>
+        <h3>Lat pulldown</h3>
+        <label class="status">
+          <input type="checkbox" aria-label="Lat pulldown is in use">
+          <span class="switch"></span>
+        </label>
+      </article>
+      <article class="card">
+        <p class="type">Strength</p>
+        <h3>Cable machine</h3>
+        <label class="status">
+          <input type="checkbox" aria-label="Cable machine is in use" checked>
+          <span class="switch"></span>
+        </label>
+      </article>
+      <article class="card">
+        <p class="type">Free weights</p>
+        <h3>Dumbbell bench</h3>
+        <label class="status">
+          <input type="checkbox" aria-label="Dumbbell bench is in use">
+          <span class="switch"></span>
+        </label>
+      </article>
+      <article class="card">
+        <p class="type">Free weights</p>
+        <h3>Preacher curl</h3>
+        <label class="status">
+          <input type="checkbox" aria-label="Preacher curl is in use">
+          <span class="switch"></span>
+        </label>
+      </article>
+      <article class="card">
+        <p class="type">Strength</p>
+        <h3>Smith machine</h3>
+        <label class="status">
+          <input type="checkbox" aria-label="Smith machine is in use" checked>
+          <span class="switch"></span>
+        </label>
+      </article>
+    </section>
+    <div class="summary" aria-live="polite">
+      <span class="count-free"></span>
+      <span class="count-busy"></span>
+    </div>
+  </main>
+
+  <footer id="about">
+    <p>FitTrack is a college project made with HTML and CSS. Status changes are a demo and reset when the page reloads.</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,383 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Gym</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f5f5f7;
+            color: #1d1d1f;
+        }
+
+        /* Navigation */
+        nav {
+            background: white;
+            padding: 18px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+        }
+
+        nav h2 {
+            font-size: 22px;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: #333;
+            margin-left: 20px;
+        }
+
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            padding: 65px 20px;
+            background: white;
+        }
+
+        .hero h1 {
+            font-size: 45px;
+            margin-bottom: 15px;
+        }
+
+        .hero p {
+            color: #777;
+            font-size: 18px;
+        }
+
+        /* Statistics */
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            padding: 30px 15px;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            background: white;
+            padding: 22px;
+            width: 180px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .stat h2 {
+            font-size: 30px;
+            margin-bottom: 5px;
+        }
+
+        /* Equipment Section */
+        .equipment {
+            padding: 35px 8%;
+        }
+
+        .equipment h2 {
+            font-size: 30px;
+            margin-bottom: 20px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        input, select {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        input {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        /* Equipment Cards */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 22px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 18px;
+            transition: 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px #00000012;
+        }
+
+        .card img {
+            width: 100%;
+            height: 155px;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
+        .card h3 {
+            margin: 14px 0 7px;
+        }
+
+        .card p {
+            color: #777;
+            margin-bottom: 12px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .available {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .inuse {
+            background: #ffedd5;
+            color: #c2410c;
+        }
+
+        .maintenance {
+            background: #e5e7eb;
+            color: #4b5563;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: #0071e3;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #005bb5;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            background: white;
+            color: #777;
+            margin-top: 40px;
+        }
+
+        @media(max-width: 600px) {
+            .hero h1 {
+                font-size: 32px;
+            }
+
+            nav {
+                padding: 15px;
+            }
+
+            nav a {
+                margin-left: 8px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navigation -->
+    <nav>
+        <h2>Campus Gym.</h2>
+        <div>
+            <a href="#">Home</a>
+            <a href="#equipment">Equipment</a>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero">
+        <h1>Train Better. Live Better.</h1>
+        <p>Check gym equipment availability before your workout.</p>
+    </section>
+
+    <!-- Statistics -->
+    <section class="stats">
+        <div class="stat">
+            <h2 id="total">6</h2>
+            <p>Total Equipment</p>
+        </div>
+
+        <div class="stat">
+            <h2 id="available">3</h2>
+            <p>Available</p>
+        </div>
+
+        <div class="stat">
+            <h2 id="busy">2</h2>
+            <p>In Use</p>
+        </div>
+    </section>
+
+    <!-- Equipment -->
+    <section class="equipment" id="equipment">
+
+        <h2>Gym Equipment</h2>
+
+        <div class="controls">
+            <input type="text" id="search"
+                placeholder="Search equipment...">
+
+            <select id="filter">
+                <option value="All">All Categories</option>
+                <option value="Cardio">Cardio</option>
+                <option value="Chest">Chest</option>
+                <option value="Legs">Legs</option>
+                <option value="Back">Back</option>
+            </select>
+        </div>
+
+        <div class="grid" id="equipmentList"></div>
+
+    </section>
+
+    <footer>
+        <p>© 2026 Campus Gym | College Gym Management System</p>
+    </footer>
+
+    <script>
+        const equipment = [
+            {
+                name: "Treadmill",
+                category: "Cardio",
+                status: "Available",
+                image: "https://images.unsplash.com/photo-1576678927484-cc907957088c?w=500"
+            },
+            {
+                name: "Exercise Bike",
+                category: "Cardio",
+                status: "In Use",
+                image: "https://images.unsplash.com/photo-1538805060514-97d9cc17730c?w=500"
+            },
+            {
+                name: "Chest Press",
+                category: "Chest",
+                status: "Available",
+                image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=500"
+            },
+            {
+                name: "Leg Press",
+                category: "Legs",
+                status: "In Use",
+                image: "https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=500"
+            },
+            {
+                name: "Lat Pulldown",
+                category: "Back",
+                status: "Available",
+                image: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=500"
+            },
+            {
+                name: "Leg Extension",
+                category: "Legs",
+                status: "Maintenance",
+                image: "https://images.unsplash.com/photo-1532029837206-abbe2b7620e3?w=500"
+            }
+        ];
+
+        const list = document.getElementById("equipmentList");
+
+        function displayEquipment() {
+            const search = document.getElementById("search").value.toLowerCase();
+            const filter = document.getElementById("filter").value;
+
+            list.innerHTML = "";
+
+            equipment.forEach((item, index) => {
+                if (
+                    item.name.toLowerCase().includes(search) &&
+                    (filter === "All" || item.category === filter)
+                ) {
+                    let statusClass = item.status === "Available"
+                        ? "available"
+                        : item.status === "In Use"
+                        ? "inuse"
+                        : "maintenance";
+
+                    list.innerHTML += `
+                        <div class="card">
+                            <img src="${item.image}" alt="${item.name}">
+                            <h3>${item.name}</h3>
+                            <p>${item.category}</p>
+
+                            <span class="status ${statusClass}">
+                                ${item.status}
+                            </span>
+
+                            <button onclick="changeStatus(${index})">
+                                Change Status
+                            </button>
+                        </div>
+                    `;
+                }
+            });
+
+            updateStats();
+        }
+
+        function changeStatus(index) {
+            const statuses = ["Available", "In Use", "Maintenance"];
+            let current = statuses.indexOf(equipment[index].status);
+
+            equipment[index].status =
+                statuses[(current + 1) % statuses.length];
+
+            displayEquipment();
+        }
+
+        function updateStats() {
+            document.getElementById("total").innerText =
+                equipment.length;
+
+            document.getElementById("available").innerText =
+                equipment.filter(e => e.status === "Available").length;
+
+            document.getElementById("busy").innerText =
+                equipment.filter(e => e.status === "In Use").length;
+        }
+
+        document.getElementById("search").addEventListener(
+            "input", displayEquipment
+        );
+
+        document.getElementById("filter").addEventListener(
+            "change", displayEquipment
+        );
+
+        displayEquipment();
+    </script>
+
+</body>
+</html>
